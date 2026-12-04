@@ -12,7 +12,7 @@
 
 [[redirects]]
   from = "/api/*"
-  to = "http://35.184.166.81:8001/api/:splat"
+  to = "http://35.184.166.81:8000/tax-api/:splat"
   status = 200
   force = true
   headers = { X-Netlify-Secret = "sec_drishtant_cloud_proxy_2026_x89" }

@@ -48,6 +48,33 @@
   --card-accent-border: #3b82f6;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg-main: #0e1117;
+    --bg-card: #181922;
+    --bg-card-subtle: #1c202a;
+    --border-subtle: #2e3442;
+    --border-strong: #475266;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --text-subtle: #cbd5e1;
+    --btn-primary-bg: #f8fafc;
+    --btn-primary-text: #0f172a;
+    --btn-secondary-bg: #1e222d;
+    --btn-secondary-text: #f8fafc;
+    --btn-secondary-border: #3b4252;
+    --input-bg: #1e212b;
+    --input-border: #3b4252;
+    --expander-bg: #161820;
+    --expander-header-bg: #222634;
+    --expander-header-text: #ffffff;
+    --grid-border: #2e3442;
+    --grid-header-bg: #1b1e27;
+    --grid-pinned-bg: #181922;
+    --card-accent-border: #3b82f6;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -250,10 +277,14 @@ body {
 
 .builder-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 0.85fr 32px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.85fr) 34px;
   gap: 6px;
   margin-bottom: 6px;
   align-items: center;
+}
+
+.builder-row > * {
+  min-width: 0;
 }
 
 /* Reality Check Card */
@@ -749,27 +780,45 @@ body {
   .app-shell {
     padding: 0.85rem 0.75rem 2.5rem;
   }
+  .app-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
   .app-title {
-    font-size: 1.1rem;
+    font-size: 1.08rem;
+  }
+  .text-input,
+  .select-input {
+    font-size: 16px;
+    height: 40px;
   }
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .bw-kpi-card {
+    padding: 10px 12px;
   }
   .bw-kpi-val {
-    font-size: 1.1rem;
+    font-size: 1.05rem;
   }
   .inspector-cols {
     grid-template-columns: 1fr;
   }
   .pin-col-1 {
-    min-width: 48px;
+    min-width: 50px;
+    box-shadow: 3px 0 6px -2px rgba(0, 0, 0, 0.08);
   }
-  .pin-col-2 {
-    left: 48px;
-    min-width: 106px;
-  }
+  .pin-col-2,
   .pin-col-3 {
-    left: 154px;
-    min-width: 104px;
+    position: static;
+    box-shadow: none;
+    min-width: 110px;
+  }
+  .payslip-table th.pin-col-2,
+  .payslip-table th.pin-col-3 {
+    position: sticky;
+    top: 0;
+    z-index: 2;
   }
 }

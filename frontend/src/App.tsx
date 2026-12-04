@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Download, Plus, RefreshCw, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download, Moon, Plus, RefreshCw, Sun, X } from 'lucide-react';
 import { generateMonthlyInputs, simulatePayroll } from './api';
 import { TrajectoryChart } from './components/TrajectoryChart';
 import type {
@@ -282,6 +282,26 @@ export default function App() {
 
   const showZeroTaxModal = Boolean(sim && sim.total_annual_tds === 0 && !zeroTaxModalDismissed);
 
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    const saved = localStorage.getItem('salary_theme');
+    if (saved === 'dark') return true;
+    if (saved === 'light') return false;
+    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  }, [isDark]);
+
+  const toggleTheme = () => {
+    triggerHaptic('tick');
+    setIsDark((prev) => {
+      const next = !prev;
+      localStorage.setItem('salary_theme', next ? 'dark' : 'light');
+      return next;
+    });
+  };
+
   return (
     <div className="app-shell">
       {/* Header */}
@@ -290,7 +310,18 @@ export default function App() {
           <h1 className="app-title">INDIAN SALARY &amp; TDS SIMULATOR</h1>
           <div className="app-sub">Indian New Tax Regime • Budget 2024 • Section 192 Engine</div>
         </div>
-        <div className="sync-badge">{isLoading ? 'Calculating…' : '● Python Engine Live'}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="sync-badge">{isLoading ? 'Calculating…' : '● Python Engine Live'}</div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={toggleTheme}
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label="Toggle theme"
+          >
+            {isDark ? <Sun size={14} /> : <Moon size={14} />}
+          </button>
+        </div>
       </header>
 
       {errorMsg && (

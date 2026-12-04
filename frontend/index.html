@@ -10,6 +10,27 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      #nl-badge-frame,
+      #nl-hud-frame,
+      iframe[id*="nl-badge"],
+      iframe[id*="nl-hud"],
+      netlify-drawer,
+      #netlify-drawer,
+      .netlify-drawer,
+      #netlify-badge,
+      .netlify-badge,
+      [data-netlify-badge],
+      [data-netlify-drawer],
+      [data-netlify-feedback],
+      iframe[src*="netlify.com/feedback"],
+      iframe[src*="drawer.netlify.com"] {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
