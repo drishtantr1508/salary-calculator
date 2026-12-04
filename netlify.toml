@@ -1,0 +1,31 @@
+[build]
+  base = "frontend"
+  publish = "dist"
+  command = "npm run build"
+  [build.environment]
+    NETLIFY_DRAWER = "false"
+    NETLIFY_FEEDBACK = "false"
+
+[[edge_functions]]
+  path = "/api/*"
+  function = "proxy"
+
+[[redirects]]
+  from = "/api/*"
+  to = "http://35.184.166.81:8001/api/:splat"
+  status = 200
+  force = true
+  headers = { X-Netlify-Secret = "sec_drishtant_cloud_proxy_2026_x89" }
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'self' https://utilitiesbydrishtant.netlify.app http://localhost:*"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

@@ -25,11 +25,16 @@ from .payroll_simulator import (
     PFChangeEvent,
     FY_MONTHS
 )
-from .report_exporter import (
-    simulation_to_dataframe,
-    generate_payslip_card,
-    compare_with_naive_calculator
-)
+try:
+    from .report_exporter import (
+        simulation_to_dataframe,
+        generate_payslip_card,
+        compare_with_naive_calculator
+    )
+except ImportError:
+    simulation_to_dataframe = None
+    generate_payslip_card = None
+    compare_with_naive_calculator = None
 
 __all__ = [
     "calculate_annual_tax",
