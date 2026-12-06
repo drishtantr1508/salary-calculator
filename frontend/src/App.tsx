@@ -78,11 +78,12 @@ type EditableField = 'annual_ctc' | 'pf_contribution' | 'bonus' | 'notes';
 
 export default function App() {
   // Left panel configuration state
-  const [baseCtcLakhs, setBaseCtcLakhs] = useState<number>(15.0);
+  const [baseCtcText, setBaseCtcText] = useState<string>('15');
   const [pfMode, setPfMode] = useState<PFMode>('min_3000_or_12');
   const [customPf, setCustomPf] = useState<number>(3000);
   const [hikes, setHikes] = useState<HikeConfig[]>([]);
   const [bonuses, setBonuses] = useState<BonusConfig[]>([]);
+  const [openBonusMenuId, setOpenBonusMenuId] = useState<string | null>(null);
 
   // Advanced tax settings
   const [advOpen, setAdvOpen] = useState<boolean>(false);
@@ -148,9 +149,11 @@ export default function App() {
     triggerHaptic('click');
     setIsLoading(true);
     setErrorMsg(null);
+    const parsedCtc = parseFloat(baseCtcText);
+    const safeCtc = Number.isFinite(parsedCtc) && parsedCtc > 0 ? parsedCtc : 1;
     try {
       const rows = await generateMonthlyInputs({
-        base_ctc: Math.max(1, baseCtcLakhs) * 100_000,
+        base_ctc: safeCtc * 100_000,
         pf_mode: pfMode,
         custom_pf: customPf,
         hikes,
@@ -162,7 +165,7 @@ export default function App() {
       setErrorMsg(err?.message || 'Failed to generate monthly inputs');
       setIsLoading(false);
     }
-  }, [baseCtcLakhs, pfMode, customPf, hikes, bonuses, runSimulation]);
+  }, [baseCtcText, pfMode, customPf, hikes, bonuses, runSimulation]);
 
   // Initial load
   useEffect(() => {
@@ -190,9 +193,26 @@ export default function App() {
     });
   };
 
-  // Drag-to-fill mouse/touch completion
+  // Drag-to-fill mouse/touch tracking & completion
   useEffect(() => {
     if (!dragFill) return;
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 0) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      const el = document.elementFromPoint(touch.clientX, touch.clientY) as HTMLElement | null;
+      const cell = el?.closest('[data-fill-row]') as HTMLElement | null;
+      if (cell) {
+        const rowAttr = cell.getAttribute('data-fill-row');
+        const fieldAttr = cell.getAttribute('data-fill-field');
+        if (rowAttr !== null && fieldAttr === dragFill.field) {
+          const nextRow = parseInt(rowAttr, 10);
+          if (!Number.isNaN(nextRow) && nextRow !== dragFill.endRow) {
+            setDragFill((prev) => (prev ? { ...prev, endRow: nextRow } : null));
+          }
+        }
+      }
+    };
     const handleUp = () => {
       const { field, startRow, endRow, value } = dragFill;
       const minR = Math.min(startRow, endRow);
@@ -209,11 +229,15 @@ export default function App() {
       }
       setDragFill(null);
     };
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
     window.addEventListener('mouseup', handleUp);
     window.addEventListener('touchend', handleUp);
+    window.addEventListener('touchcancel', handleUp);
     return () => {
+      window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('mouseup', handleUp);
       window.removeEventListener('touchend', handleUp);
+      window.removeEventListener('touchcancel', handleUp);
     };
   }, [dragFill, runSimulation]);
 
@@ -345,12 +369,21 @@ export default function App() {
             </label>
             <input
               id="base-ctc-input"
-              type="number"
-              min={1}
-              max={300}
-              step={0.5}
-              value={baseCtcLakhs}
-              onChange={(e) => setBaseCtcLakhs(parseFloat(e.target.value) || 1)}
+              type="text"
+              inputMode="decimal"
+              value={baseCtcText}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw === '' || /^\d*\.?\d*$/.test(raw)) {
+                  setBaseCtcText(raw);
+                }
+              }}
+              onBlur={() => {
+                if (!baseCtcText || parseFloat(baseCtcText) <= 0) {
+                  setBaseCtcText('1');
+                }
+              }}
+              placeholder="e.g. 15"
               className="text-input mono-num"
             />
             <div className="field-help">Recurring annual salary package (excluding ESOPs and bonuses).</div>
@@ -552,43 +585,77 @@ export default function App() {
                   <option value="pct">% Bonus</option>
                 </select>
 
-                {b.mode === 'absolute' ? (
-                  <select
-                    className="select-input"
-                    value={b.abs_val}
+                <div className="combo-box">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    className="text-input mono-num combo-input"
+                    value={
+                      b.mode === 'absolute'
+                        ? (b.abs_val === 0 ? '' : String(b.abs_val))
+                        : (b.pct_val === 0 ? '' : String(b.pct_val))
+                    }
+                    placeholder={b.mode === 'absolute' ? 'Amount ₹' : '% CTC'}
                     onChange={(e) => {
-                      triggerHaptic('tick');
-                      const v = parseFloat(e.target.value);
+                      const raw = e.target.value;
+                      if (raw !== '' && !/^\d*\.?\d*$/.test(raw)) return;
+                      const num = raw === '' ? 0 : parseFloat(raw);
                       setBonuses((prev) =>
-                        prev.map((item) => (item.id === b.id ? { ...item, abs_val: v, value: v } : item))
+                        prev.map((item) =>
+                          item.id === b.id
+                            ? b.mode === 'absolute'
+                              ? { ...item, abs_val: num, value: num }
+                              : { ...item, pct_val: num, value: num }
+                            : item
+                        )
                       );
                     }}
-                  >
-                    {BONUS_ABS_PRESETS.map((p) => (
-                      <option key={p} value={p}>
-                        {formatBonusAbs(p)}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <select
-                    className="select-input"
-                    value={b.pct_val}
-                    onChange={(e) => {
+                  />
+                  <button
+                    type="button"
+                    className="combo-toggle"
+                    title="Choose preset"
+                    aria-label="Choose bonus preset"
+                    onClick={() => {
                       triggerHaptic('tick');
-                      const v = parseFloat(e.target.value);
-                      setBonuses((prev) =>
-                        prev.map((item) => (item.id === b.id ? { ...item, pct_val: v, value: v } : item))
-                      );
+                      setOpenBonusMenuId((prev) => (prev === b.id ? null : b.id));
                     }}
                   >
-                    {BONUS_PCT_PRESETS.map((p) => (
-                      <option key={p} value={p}>
-                        {formatBonusPct(p)}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                    <ChevronDown size={14} />
+                  </button>
+
+                  {openBonusMenuId === b.id && (
+                    <>
+                      <div className="combo-backdrop" onClick={() => setOpenBonusMenuId(null)} />
+                      <div className="combo-menu">
+                        {(b.mode === 'absolute' ? BONUS_ABS_PRESETS : BONUS_PCT_PRESETS).map((p) => (
+                          <button
+                            key={p}
+                            type="button"
+                            className={`combo-option ${
+                              (b.mode === 'absolute' ? b.abs_val : b.pct_val) === p ? 'selected' : ''
+                            }`}
+                            onClick={() => {
+                              triggerHaptic('tick');
+                              setBonuses((prev) =>
+                                prev.map((item) =>
+                                  item.id === b.id
+                                    ? b.mode === 'absolute'
+                                      ? { ...item, abs_val: p, value: p }
+                                      : { ...item, pct_val: p, value: p }
+                                    : item
+                                )
+                              );
+                              setOpenBonusMenuId(null);
+                            }}
+                          >
+                            {b.mode === 'absolute' ? formatBonusAbs(p) : formatBonusPct(p)}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
 
                 <select
                   className="select-input"
@@ -822,6 +889,8 @@ export default function App() {
                       <td className="pin-col-1">{inp.month}</td>
 
                       <td
+                        data-fill-row={idx}
+                        data-fill-field="annual_ctc"
                         className={`pin-col-2 editable-cell ${isHighlighted('annual_ctc') ? 'drag-highlight' : ''}`}
                         onMouseEnter={() => {
                           if (dragFill && dragFill.field === 'annual_ctc') {
@@ -848,12 +917,24 @@ export default function App() {
                               value: inp.annual_ctc,
                             });
                           }}
+                          onTouchStart={(e) => {
+                            e.stopPropagation();
+                            triggerHaptic('tick');
+                            setDragFill({
+                              field: 'annual_ctc',
+                              startRow: idx,
+                              endRow: idx,
+                              value: inp.annual_ctc,
+                            });
+                          }}
                         />
                       </td>
 
                       <td className="pin-col-3 num">{p ? formatINR(p.net_in_hand) : '—'}</td>
 
                       <td
+                        data-fill-row={idx}
+                        data-fill-field="pf_contribution"
                         className={`editable-cell ${isHighlighted('pf_contribution') ? 'drag-highlight' : ''}`}
                         onMouseEnter={() => {
                           if (dragFill && dragFill.field === 'pf_contribution') {
@@ -880,10 +961,22 @@ export default function App() {
                               value: inp.pf_contribution,
                             });
                           }}
+                          onTouchStart={(e) => {
+                            e.stopPropagation();
+                            triggerHaptic('tick');
+                            setDragFill({
+                              field: 'pf_contribution',
+                              startRow: idx,
+                              endRow: idx,
+                              value: inp.pf_contribution,
+                            });
+                          }}
                         />
                       </td>
 
                       <td
+                        data-fill-row={idx}
+                        data-fill-field="bonus"
                         className={`editable-cell ${isHighlighted('bonus') ? 'drag-highlight' : ''}`}
                         onMouseEnter={() => {
                           if (dragFill && dragFill.field === 'bonus') {
@@ -903,6 +996,16 @@ export default function App() {
                           title="Drag down to fill Bonus"
                           onMouseDown={(e) => {
                             e.preventDefault();
+                            setDragFill({
+                              field: 'bonus',
+                              startRow: idx,
+                              endRow: idx,
+                              value: inp.bonus,
+                            });
+                          }}
+                          onTouchStart={(e) => {
+                            e.stopPropagation();
+                            triggerHaptic('tick');
                             setDragFill({
                               field: 'bonus',
                               startRow: idx,
