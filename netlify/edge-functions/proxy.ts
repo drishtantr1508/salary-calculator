@@ -1,7 +1,9 @@
 export default async (request: Request) => {
   const url = new URL(request.url);
-  const apiPath = url.pathname.replace(/^\/api/, "");
-  const upstreamUrl = `http://35.184.166.81:8000/tax-api${apiPath}${url.search}`;
+  const upstreamPath = url.pathname.startsWith("/ops")
+    ? url.pathname
+    : `/tax-api${url.pathname.replace(/^\/api/, "")}`;
+  const upstreamUrl = `http://35.184.166.81:8000${upstreamPath}${url.search}`;
 
   const headers = new Headers(request.headers);
   headers.set("Host", "35.184.166.81:8000");

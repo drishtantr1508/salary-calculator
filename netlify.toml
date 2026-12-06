@@ -10,6 +10,10 @@
   path = "/api/*"
   function = "proxy"
 
+[[edge_functions]]
+  path = "/ops/*"
+  function = "proxy"
+
 [[redirects]]
   from = "/api/*"
   to = "http://35.184.166.81:8000/tax-api/:splat"
