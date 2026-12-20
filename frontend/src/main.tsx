@@ -2,6 +2,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
+import { initParentScrollBridge } from './utils/haptics';
+
+initParentScrollBridge();
 
 // Sync theme with system preference
 if (typeof window !== 'undefined' && window.matchMedia) {

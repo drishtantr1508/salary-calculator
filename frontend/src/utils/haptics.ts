@@ -40,3 +40,52 @@ export function triggerHaptic(effect: 'click' | 'tick' | 'heavy' = 'click') {
     // Ignore haptic errors on unsupported platforms
   }
 }
+
+export function initParentScrollBridge() {
+  if (typeof window === 'undefined' || !window.parent || window.parent === window) return;
+
+  const lastScrollMap = new WeakMap<EventTarget, number>();
+  let lastSentState: 'up' | 'down' | null = null;
+
+  const handleScroll = (e: Event) => {
+    const target = e.target;
+    let scrollTop = 0;
+    let scrollableRange = 0;
+
+    if (target === document || target === window || target === document.documentElement || target === document.body) {
+      scrollTop = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+      scrollableRange = document.documentElement.scrollHeight - window.innerHeight;
+    } else if (target instanceof HTMLElement) {
+      scrollTop = target.scrollTop;
+      scrollableRange = target.scrollHeight - target.clientHeight;
+    } else {
+      return;
+    }
+
+    if (scrollableRange < 80) return;
+
+    const key: EventTarget = (target === document || target === window) ? document : target;
+    const prevTop = lastScrollMap.get(key) ?? scrollTop;
+    const delta = scrollTop - prevTop;
+
+    if (scrollTop <= 12) {
+      lastScrollMap.set(key, scrollTop);
+      if (lastSentState !== 'up') {
+        lastSentState = 'up';
+        window.parent.postMessage({ type: 'UTILITIES_SCROLL', direction: 'up', atTop: true }, '*');
+      }
+      return;
+    }
+
+    if (Math.abs(delta) < 12) return;
+    lastScrollMap.set(key, scrollTop);
+
+    const dir = delta > 0 ? 'down' : 'up';
+    if (dir !== lastSentState) {
+      lastSentState = dir;
+      window.parent.postMessage({ type: 'UTILITIES_SCROLL', direction: dir, atTop: false }, '*');
+    }
+  };
+
+  window.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+}
