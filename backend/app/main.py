@@ -45,7 +45,7 @@ async def verify_proxy_secret(request: Request, call_next):
 
 allowed_origins_env = os.getenv(
     "ALLOWED_ORIGINS",
-    "https://salarycalculatorbydrishtant.netlify.app,https://utilitiesbydrishtant.netlify.app,http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000",
+    "https://salarycalculatorbydrishtant.netlify.app,https://utilitiesbydrishtant.netlify.app,capacitor://utilitiesbydrishtant.netlify.app,http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000",
 )
 allowed_origins = [o.strip() for o in allowed_origins_env.split(",") if o.strip()]
 
