@@ -1,10 +1,18 @@
 export function triggerHaptic(effect: 'click' | 'tick' | 'heavy' = 'click') {
   try {
     const w = window as any;
-    const bridge =
-      w.AndroidHapticsBridge ||
-      w.parent?.AndroidHapticsBridge ||
-      w.top?.AndroidHapticsBridge;
+    let bridge: any = w.AndroidHapticsBridge || w.IOSHapticsBridge;
+    if (!bridge) {
+      try {
+        bridge =
+          w.parent?.AndroidHapticsBridge ||
+          w.parent?.IOSHapticsBridge ||
+          w.top?.AndroidHapticsBridge ||
+          w.top?.IOSHapticsBridge;
+      } catch {
+        // Cross-origin parent access blocked on WebKit; fall through to postMessage
+      }
+    }
 
     if (bridge) {
       if (typeof bridge[effect] === 'function') {
