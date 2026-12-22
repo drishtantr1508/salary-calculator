@@ -44,6 +44,22 @@ export function triggerHaptic(effect: 'click' | 'tick' | 'heavy' = 'click') {
 export function initParentScrollBridge() {
   if (typeof window === 'undefined' || !window.parent || window.parent === window) return;
 
+  document.documentElement.dataset.inUtilities = 'true';
+  window.parent.postMessage({ type: 'UTILITIES_TOPBAR_SYNC', supported: true }, '*');
+
+  const onParentMessage = (event: MessageEvent) => {
+    if (event.data?.type === 'UTILITIES_ENV') {
+      const safeTop = Math.max(0, Number(event.data.safeTop) || 0);
+      const barHeight = Math.max(0, Number(event.data.barHeight) || 0);
+      const offset = event.data.collapsed ? 0 : barHeight;
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty('--app-safe-top', `${safeTop}px`);
+      rootStyle.setProperty('--app-bar-height', `${barHeight}px`);
+      rootStyle.setProperty('--app-bar-offset', `${offset}px`);
+    }
+  };
+  window.addEventListener('message', onParentMessage);
+
   const lastScrollMap = new WeakMap<EventTarget, number>();
   let lastSentState: 'up' | 'down' | null = null;
 

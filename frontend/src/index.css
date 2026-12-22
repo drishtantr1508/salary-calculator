@@ -93,6 +93,10 @@ body {
   overflow-x: hidden;
 }
 
+html[data-in-utilities="true"] #root {
+  padding-top: calc(var(--app-safe-top, 0px) + var(--app-bar-height, 0px));
+}
+
 .mono-num {
   font-family: 'JetBrains Mono', monospace;
 }
