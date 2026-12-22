@@ -47,6 +47,18 @@ export function initParentScrollBridge() {
   document.documentElement.dataset.inUtilities = 'true';
   window.parent.postMessage({ type: 'UTILITIES_TOPBAR_SYNC', supported: true }, '*');
 
+  const darkMq = window.matchMedia?.('(prefers-color-scheme: dark)');
+  const reportStatusBarTheme = () => {
+    const attr = document.documentElement.getAttribute('data-theme');
+    const isDark = attr ? attr === 'dark' : Boolean(darkMq?.matches);
+    const bg = getComputedStyle(document.body).backgroundColor || (isDark ? '#0f172a' : '#f8fafc');
+    window.parent.postMessage({ type: 'UTILITIES_STATUSBAR', color: bg, isDark }, '*');
+  };
+  reportStatusBarTheme();
+  const obs = new MutationObserver(reportStatusBarTheme);
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  darkMq?.addEventListener?.('change', reportStatusBarTheme);
+
   const onParentMessage = (event: MessageEvent) => {
     if (event.data?.type === 'UTILITIES_ENV') {
       const safeTop = Math.max(0, Number(event.data.safeTop) || 0);
